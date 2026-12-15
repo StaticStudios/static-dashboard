@@ -7,6 +7,7 @@ import {Progress} from "../components/ui/progress";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "../components/ui/table";
 import {PlayerAvatar} from "../components/PlayerAvatar";
 import {PlayerLink} from "../components/PlayerLink";
+import {PunishmentIssuer} from "../components/PunishmentIssuer";
 import {PunishmentBadge} from "../components/PunishmentBadge";
 import {PunishmentStatusBadge} from "../components/PunishmentStatusBadge";
 import {Timestamp} from "../components/Timestamp";
@@ -178,9 +179,7 @@ export function DashboardTab() {
                   <span className="text-xs text-muted-foreground truncate max-w-[200px] block">{p.reason}</span>
                 </TableCell>
                 <TableCell className="hidden lg:table-cell">
-                  <PlayerLink id={p.issuerId} name={p.issuerName}>
-                    <span className="text-xs font-mono text-muted-foreground hover:text-foreground">{p.issuerName}</span>
-                  </PlayerLink>
+                  <PunishmentIssuer id={p.issuerId} name={p.issuerName} type={p.issuerType} />
                 </TableCell>
                 <TableCell>
                   <Timestamp value={p.issuedAt} className="text-xs" />

@@ -1,6 +1,6 @@
-import {useEffect, useState} from "react";
-import {fetchPunishment, fetchPunishments} from "../api/punishments";
-import type {PunishmentResponse, PunishmentType} from "../api/types";
+import {useCallback, useEffect, useState} from "react";
+import {fetchPunishment, fetchPunishmentReasons, fetchPunishments} from "../api/punishments";
+import type {PunishmentReason, PunishmentResponse, PunishmentType} from "../api/types";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -79,6 +79,8 @@ export function usePunishments(opts: {
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  // Bumped by `reload` after a punishment action so the list reflects it.
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Stringify array-valued opts for the effect's dependency list — `type`/`target` are often
   // passed as fresh array literals on every render, which would otherwise refetch in a loop.
@@ -116,7 +118,37 @@ export function usePunishments(opts: {
     return () => {
       cancelled = true;
     };
-  }, [page, limit, typeKey, targetKey, targetName, issuerName, status]);
+  }, [page, limit, typeKey, targetKey, targetName, issuerName, status, reloadKey]);
 
-  return { punishments, totalElements, totalPages, loading };
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  return { punishments, totalElements, totalPages, loading, reload };
+}
+
+/**
+ * The proxy's configured punishment reasons with the step each would apply to `targetId`. Only
+ * fetched while `enabled` (e.g. while the punish dialog is open) so the preview is fresh each time.
+ */
+export function usePunishmentReasons(targetId: string, enabled: boolean) {
+  const [reasons, setReasons] = useState<PunishmentReason[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    setReasons(null);
+    setError(null);
+    fetchPunishmentReasons(targetId)
+      .then((r) => {
+        if (!cancelled) setReasons(r.reasons);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [targetId, enabled]);
+
+  return { reasons, error };
 }
