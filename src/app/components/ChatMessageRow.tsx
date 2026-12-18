@@ -1,3 +1,4 @@
+import {Gavel} from "lucide-react";
 import {cn} from "../../lib/utils";
 import {SimpleTooltip} from "./SimpleTooltip";
 import type {ChatLogEntry} from "../api/types";
@@ -19,10 +20,13 @@ export function ChatMessageRow({
   message,
   highlighted,
   onClick,
+  onPunish,
 }: {
   message: ChatLogEntry;
   highlighted?: boolean;
   onClick?: () => void;
+  /** Shows a punish button (on hover) that targets the message's sender. */
+  onPunish?: () => void;
 }) {
   const isPrivate = message.type === "private_message";
   const chatroomInfo = message.chatroom ? CHATROOM_LABELS[message.chatroom.toLowerCase()] : undefined;
@@ -73,6 +77,21 @@ export function ChatMessageRow({
         <span className="text-muted-foreground mr-1">:</span>
         <span className="text-foreground/75">{message.content}</span>
       </p>
+      {onPunish && (
+        <SimpleTooltip content={`Punish ${message.senderName}`}>
+          <button
+            type="button"
+            aria-label={`Punish ${message.senderName}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPunish();
+            }}
+            className="ml-auto shrink-0 rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-red-500/15 hover:text-red-400 focus-visible:opacity-100 group-hover:opacity-100"
+          >
+            <Gavel size={12} />
+          </button>
+        </SimpleTooltip>
+      )}
     </div>
   );
 }

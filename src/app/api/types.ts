@@ -300,6 +300,7 @@ export interface PlayerPurchase {
 
 export interface ChatLogEntry {
   id: string;
+  senderId: string;
   senderName: string;
   recipientName: string | null;
   content: string;

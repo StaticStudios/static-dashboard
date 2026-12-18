@@ -12,6 +12,7 @@ import {GamemodeFilter} from "../components/GamemodeFilter";
 import {SenderMultiSelect} from "../components/SenderMultiSelect";
 import {DateRangeFilter} from "../components/DateRangeFilter";
 import {ChatMessageRow} from "../components/ChatMessageRow";
+import {PunishDialog} from "../components/PunishDialog";
 import {matchesChatSearch, useChatFeed} from "../hooks/useChatFeed";
 import {useDebounced} from "../hooks/useDebounced";
 import {useServerGroups} from "../hooks/useServerGroups";
@@ -90,6 +91,10 @@ function ChatFeedView({
   setDateRange: (v: DateRange | undefined) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Kept after closing so the dialog keeps its target through the close animation.
+  const [punishTarget, setPunishTarget] = useState<{id: string; name: string} | null>(null);
+  const [punishOpen, setPunishOpen] = useState(false);
 
   const serverGroups = useServerGroups();
 
@@ -253,7 +258,18 @@ function ChatFeedView({
                         <Separator className="flex-1" />
                       </div>
                     )}
-                    <ChatMessageRow message={msg} highlighted={msg.id === anchorMessage?.id} />
+                    <ChatMessageRow
+                      message={msg}
+                      highlighted={msg.id === anchorMessage?.id}
+                      onPunish={
+                        msg.senderId
+                          ? () => {
+                              setPunishTarget({id: msg.senderId, name: msg.senderName});
+                              setPunishOpen(true);
+                            }
+                          : undefined
+                      }
+                    />
                   </Fragment>
                 );
               })
@@ -261,6 +277,16 @@ function ChatFeedView({
           </div>
         </ScrollArea>
       </Card>
+
+      {punishTarget && (
+        <PunishDialog
+          targetId={punishTarget.id}
+          targetName={punishTarget.name}
+          open={punishOpen}
+          onOpenChange={setPunishOpen}
+          onIssued={() => {}}
+        />
+      )}
     </div>
   );
 }
