@@ -10,6 +10,8 @@ import {FilterSelect} from "../components/FilterSelect";
 import {SimpleTooltip} from "../components/SimpleTooltip";
 import {PlayerAvatar} from "../components/PlayerAvatar";
 import {PlayerLink} from "../components/PlayerLink";
+import {PunishmentIssuer} from "../components/PunishmentIssuer";
+import {RevokePunishmentButton} from "../components/RevokePunishmentButton";
 import {PunishmentBadge} from "../components/PunishmentBadge";
 import {PunishmentStatusBadge} from "../components/PunishmentStatusBadge";
 import {TablePager} from "../components/TablePager";
@@ -31,7 +33,7 @@ export function PunishmentsTab() {
   const debouncedPlayerSearch = useDebounced(playerSearch, 250);
   const debouncedStaffSearch = useDebounced(staffSearch, 250);
 
-  const { punishments, totalElements, totalPages, loading } = usePunishments({
+  const { punishments, totalElements, totalPages, loading, reload } = usePunishments({
     page,
     limit: PAGE_SIZE,
     type: typeFilter === "all" ? undefined : typeFilter,
@@ -186,9 +188,7 @@ export function PunishmentsTab() {
                       </SimpleTooltip>
                     </TableCell>
                     <TableCell className="hidden lg:table-cell">
-                      <PlayerLink id={p.issuerId} name={p.issuerName}>
-                        <span className="text-xs font-mono text-muted-foreground whitespace-nowrap hover:text-foreground">{p.issuerName}</span>
-                      </PlayerLink>
+                      <PunishmentIssuer id={p.issuerId} name={p.issuerName} type={p.issuerType} />
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <Timestamp value={p.issuedAt} className="text-xs" />
@@ -197,13 +197,7 @@ export function PunishmentsTab() {
                     <TableCell>
                       <div className="flex items-center gap-1.5">
                         {status === "Active" && (p.type === "BAN" || p.type === "IP_BAN" || p.type === "MUTE") && (
-                          <SimpleTooltip content="Not supported by the API yet">
-                            <span className="inline-flex">
-                              <Button variant="destructive-outline" size="sm" disabled>
-                                {p.type === "MUTE" ? "Unmute" : "Unban"}
-                              </Button>
-                            </span>
-                          </SimpleTooltip>
+                          <RevokePunishmentButton punishment={p} onRevoked={reload} />
                         )}
                         <Button variant="outline" size="sm">
                           <ExternalLink size={10} /> View

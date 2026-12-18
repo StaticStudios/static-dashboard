@@ -11,6 +11,9 @@ export interface Page<T> {
 
 export type PunishmentType = "BAN" | "IP_BAN" | "MUTE" | "KICK" | "WARN";
 
+/** Who issued or revoked a punishment. Only PLAYER and DASHBOARD actors can have a player id. */
+export type PunishmentActorType = "PLAYER" | "DASHBOARD" | "CONSOLE" | "SYSTEM";
+
 export interface PunishmentResponse {
   id: string;
   targetId: string;
@@ -19,8 +22,10 @@ export interface PunishmentResponse {
   type: PunishmentType;
   reason: string;
   issuedAt: string;
-  issuerId: string;
+  /** Null for console/system issuers and dashboard users without a linked Minecraft account. */
+  issuerId: string | null;
   issuerName: string;
+  issuerType: PunishmentActorType;
   revoked: boolean;
   duration: string;
   ipAddress: string | null;
@@ -28,8 +33,39 @@ export interface PunishmentResponse {
   staffRollbackId: string | null;
   revokedById: string | null;
   revokedByName: string | null;
+  revokedByType: PunishmentActorType | null;
   revokedAt: string | null;
   expiresAt: string | null;
+}
+
+/**
+ * Outcome of a punishment action. The proxy reports refusals (no permission, exempt player, nothing
+ * to revoke, …) as `success: false` with the same message the in-game command would show.
+ */
+export interface PunishmentActionResponse {
+  success: boolean;
+  message: string;
+  punishmentId: string | null;
+  affected: number;
+}
+
+/** One step of a reason's escalation ladder; `duration` is ISO-8601, null when permanent. */
+export interface PunishmentStep {
+  type: PunishmentType;
+  duration: string | null;
+}
+
+export interface PunishmentReason {
+  reason: string;
+  /** Whether the current user may punish with this reason. */
+  allowed: boolean;
+  steps: PunishmentStep[];
+  /** The step the requested target would receive; only present when a target was given. */
+  next: PunishmentStep | null;
+}
+
+export interface PunishmentReasonsResponse {
+  reasons: PunishmentReason[];
 }
 
 export interface PlayerAlt {

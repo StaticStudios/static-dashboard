@@ -1,4 +1,4 @@
-import {Fragment, useEffect, useMemo, useState} from "react";
+import {Fragment, useCallback, useEffect, useMemo, useState} from "react";
 import {useLocation, useNavigate, useParams} from "react-router";
 import {
     Activity,
@@ -9,6 +9,7 @@ import {
     ExternalLink,
     Fingerprint,
     Gamepad2,
+    Gavel,
     Globe,
     Home,
     Link2,
@@ -64,6 +65,10 @@ import {usePlayerTickets} from "../../hooks/useTickets";
 import {TicketPersonLabel} from "../../components/TicketPersonLabel";
 import {usePlayerStorePurchases, usePlayerStoreSummary} from "../../hooks/useStore";
 import {PunishmentStatusBadge} from "../../components/PunishmentStatusBadge";
+import {PunishmentIssuer} from "../../components/PunishmentIssuer";
+import {PunishDialog} from "../../components/PunishDialog";
+import {RevokePunishmentButton} from "../../components/RevokePunishmentButton";
+import {getPunishmentStatus} from "../../hooks/usePunishments";
 import {fetchPunishments} from "../../api/punishments";
 import {fetchPlayerGiftCardBalance, fetchPlayerGiftCardHistory} from "../../api/giftcards";
 import type {
@@ -158,6 +163,8 @@ function usePlayerPunishments(id: string, page: number) {
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  // Bumped by `reload` after a punishment is issued or revoked from this page.
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -182,9 +189,11 @@ function usePlayerPunishments(id: string, page: number) {
     return () => {
       cancelled = true;
     };
-  }, [id, page]);
+  }, [id, page, reloadKey]);
 
-  return { punishments, totalElements, totalPages, loading };
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  return { punishments, totalElements, totalPages, loading, reload };
 }
 
 function usePlayerGiftCardBalance(id: string) {
@@ -622,7 +631,9 @@ export function PlayerDetail() {
     totalElements: punishmentsTotal,
     totalPages: punishmentsTotalPages,
     loading: punishmentsLoading,
+    reload: reloadPunishments,
   } = usePlayerPunishments(id, punishmentsPage);
+  const [punishOpen, setPunishOpen] = useState(false);
 
   useEffect(() => {
     setPunishmentsPage(1);
@@ -899,6 +910,9 @@ export function PlayerDetail() {
                 <Shield size={14} className="text-primary" />
                 <CardTitle>Punishments</CardTitle>
                 <Badge variant="secondary" className="text-[10px]">{punishmentsTotal}</Badge>
+                <Button variant="destructive-outline" size="sm" className="ml-auto" onClick={() => setPunishOpen(true)} disabled={!profile}>
+                  <Gavel size={12} /> Punish
+                </Button>
               </div>
             </CardHeader>
             <Separator />
@@ -910,12 +924,13 @@ export function PlayerDetail() {
                   <TableHead className="hidden lg:table-cell">Staff</TableHead>
                   <TableHead className="hidden md:table-cell">Date</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {punishments.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="px-5 py-10 text-center text-sm font-mono text-muted-foreground">
+                    <TableCell colSpan={6} className="px-5 py-10 text-center text-sm font-mono text-muted-foreground">
                       {punishmentsLoading ? "Loading punishments…" : "No punishments on record."}
                     </TableCell>
                   </TableRow>
@@ -927,14 +942,17 @@ export function PlayerDetail() {
                           <span className="text-xs text-muted-foreground block max-w-[220px] whitespace-normal">{p.reason}</span>
                         </TableCell>
                         <TableCell className="hidden lg:table-cell">
-                          <PlayerLink id={p.issuerId} name={p.issuerName}>
-                            <span className="text-xs font-mono text-muted-foreground whitespace-nowrap hover:text-foreground">{p.issuerName}</span>
-                          </PlayerLink>
+                          <PunishmentIssuer id={p.issuerId} name={p.issuerName} type={p.issuerType} />
                         </TableCell>
                         <TableCell className="hidden md:table-cell">
                           <Timestamp value={p.issuedAt} className="text-xs" />
                         </TableCell>
                         <TableCell><PunishmentStatusBadge punishment={p} /></TableCell>
+                        <TableCell className="text-right">
+                          {getPunishmentStatus(p) === "Active" && p.type !== "KICK" && (
+                            <RevokePunishmentButton punishment={p} onRevoked={reloadPunishments} />
+                          )}
+                        </TableCell>
                       </TableRow>
                   ))
                 )}
@@ -942,7 +960,7 @@ export function PlayerDetail() {
                   { length: PUNISHMENTS_PAGE_SIZE - (punishments.length === 0 ? 1 : punishments.length) },
                   (_, i) => (
                     <TableRow key={`filler-${i}`} className="hover:bg-transparent">
-                      <TableCell colSpan={5}>&nbsp;</TableCell>
+                      <TableCell colSpan={6}>&nbsp;</TableCell>
                     </TableRow>
                   )
                 )}
@@ -961,6 +979,14 @@ export function PlayerDetail() {
               </>
             )}
           </Card>
+
+          <PunishDialog
+            targetId={id}
+            targetName={name}
+            open={punishOpen}
+            onOpenChange={setPunishOpen}
+            onIssued={reloadPunishments}
+          />
 
           {/* Support tickets */}
           {canSeeTickets && (
